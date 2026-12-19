@@ -1,0 +1,6 @@
+{
+  "type": "module",
+  "dependencies": {
+    "socket.io-client": "^2.5.0"
+  }
+}
