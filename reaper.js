@@ -64,6 +64,11 @@ const detectMods = (msg, special) => {
   return mods;
 };
 
+const compareReaps = (reap1, reap2) => {
+  if (reap1[1] == reap2[1]) return reap1[4].length < reap2[4].length;
+  return reap1[1] < reap2[1];
+};
+
 const write = (stream, data, i = 0) => {
   while (i < data.length && !stream.writableNeedDrain) {
     stream.write(JSON.stringify(data[i++]) + "\n");
@@ -127,7 +132,7 @@ const onConnect = socket => {
   });
 };
 
-const connect = (stream, latestTime) => {
+const connect = (stream, latestReap) => {
   console.log(`attempting connect at ${Date()}`)
   const socket = io.connect("https://reaper.artofproblemsolving.com:443", {reconnect: false, reconnection: false});
 
@@ -135,8 +140,8 @@ const connect = (stream, latestTime) => {
   socket.on("recent", reaps => {
     console.log(`reaps: ${reaps}`);
     for (let i = reaps.length - 1; i >= 0; i--) {
-      if (reaps[i][1] < latestTime) continue;
-      latestTime = reaps[i][1];
+      if (!compareReaps(latestReap, reaps[i])) continue;
+      latestReap = reaps[i];
       write(stream, [[reaps[i][0], reaps[i][1], reaps[i][2], detectMods(reaps[i][4], reaps[i][5])]]);
     }
   });
@@ -145,19 +150,19 @@ const connect = (stream, latestTime) => {
   });
   socket.on("connect_error", error => {
     console.log(`socket connection error: ${error.message}`);
-    setTimeout(connect, 10000, stream, latestTime);
+    setTimeout(connect, 10000, stream, latestReap);
     socket.disconnect();
   });
   socket.on("disconnect", () => {
     console.log("socket disconnected");
-    setTimeout(connect, 10000, stream, latestTime);
+    setTimeout(connect, 10000, stream, latestReap);
     socket.disconnect();
   });
 };
 
 console.log("initializing file i/o")
 const writeStream = fs.createWriteStream("./log.txt", {flags: "a"});
-let latestTime = -1;
+let latestReap = [null, -1, null, null, []];
 
 fs.stat("./log.txt", (err, stats) => {
   const readStream = fs.createReadStream("./log.txt", {start: Math.max(0, stats.size - 4096)});
@@ -168,11 +173,10 @@ fs.stat("./log.txt", (err, stats) => {
       console.log("log empty");
       return;
     }
-    const latestReap = JSON.parse(lines[lines.length - 2]);
-    latestTime = latestReap[1];
+    latestReap = JSON.parse(lines[lines.length - 2]);
   });
   readStream.on("end", () => {
-    connect(writeStream, latestTime);
+    connect(writeStream, latestReap);
     readStream.destroy();
   });
 });
