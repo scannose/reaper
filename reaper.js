@@ -2,6 +2,67 @@ import fs from 'fs';
 import https from 'https';
 import io from "socket.io-client";
 
+const detectMods = (msg, special) => {
+  const mods = [];
+  if (msg.includes("data-alarm-clock")) mods.push("alarmClockUse");
+  if (msg.includes("data-credit-card")) mods.push("creditCardUse");
+
+  const msglc = msg.toLowerCase().replaceAll(/<[^<>]*>/g, "");
+
+  if (msglc.includes("double reap")) mods.push("doubleReap");
+  if (msglc.includes("triple reap")) mods.push("tripleReap");
+  if (msglc.includes("quadruple reap")) mods.push("quadrupleReap");
+  if (msglc.includes("quintuple reap")) mods.push("quintupleReap");
+  if (msglc.includes("octuple reap")) mods.push("octupleReap");
+  if (msglc.includes("hex reap")) mods.push("hexReap");
+  if (msglc.includes("deluxe reap")) mods.push("deluxeReap");
+  if (msglc.includes("half reap")) mods.push("halfReap");
+  if (msglc.match(/\+[0-9]+/g).length) mods.push("bonusReap");
+  if (msglc.match(/\-[0-9]+/g).length) mods.push("penaltyReap");
+  if (msglc.includes("snipe bounty")) mods.push("snipeBounty");
+
+  if (msglc.includes("ghost reap")) mods.push("ghostReap");
+  if (msglc.includes("wisp reap")) mods.push("wispReap");
+  if (msglc.includes("poltergeist reap")) mods.push("poltergeistReap");
+  if (msglc.includes("phantom reap")) mods.push("phantomReap");
+
+  if (msglc.match(/(and( acquired)?|,) a coupon/g).length) mods.push("coupon");
+  if (msglc.match(/(and( acquired)?|,) a free reap/g).length) mods.push("freeReap");
+  if (msglc.match(/(and( acquired)?|,) a credit card/g).length) mods.push("creditCard");
+  if (msglc.match(/(and( acquired)?|,) an? alarm clock/g).length) mods.push("alarmClock");
+  if (msglc.match(/(and( acquired)?|,) a pocket watch/g).length) mods.push("pocketWatch");
+  if (msglc.match(/(and( acquired)?|,) a sturdy pocket watch/g).length) mods.push("sturdyPocketWatch");
+  if (msglc.match(/(and( acquired)?|,) a broken pocket watch/g).length) mods.push("brokenPocketWatch");
+  if (msglc.match(/(and( acquired)?|,) a broken pocket watch/g).length) mods.push("receipt");
+  if (msglc.match(/(and( acquired)?|,) a weak lucky charm/g).length) mods.push("weakLuckyCharm");
+  if (msglc.match(/(and( acquired)?|,) a lucky charm/g).length) mods.push("luckyCharm");
+  if (msglc.match(/(and( acquired)?|,) a strong lucky charm/g).length) mods.push("strongLuckyCharm");
+  if (msglc.match(/(and( acquired)?|,) a wire ?cutter/g).length) mods.push("wirecutter");
+  if (msglc.match(/(and( acquired)?|,) a paperclip/g).length) mods.push("paperclip");
+  if (msglc.match(/(and( acquired)?|,) a raffle ticket/g).length) mods.push("raffleTicket");
+  if (msglc.match(/(and( acquired)?|,) a golden raffle ticket/g).length) mods.push("goldenRaffleTicket");
+  if (msglc.match(/(and( acquired)?|,) a passport/g).length) mods.push("passport");
+  if (msglc.match(/(and( acquired)?|,) a blank invitation/g).length) mods.push("blankInvitation");
+  if (msglc.match(/(and( acquired)?|,) a tripwire/g).length) mods.push("tripwire");
+
+  if (msglc.includes("also added to the")) mods.push("jackpotAdded");
+  if (msglc.includes("won the pot")) mods.push("jackpotWon");
+
+  if (msglc.includes("you got sniped")) mods.push("sniped");
+  if (msglc.includes("refunded")) mods.push("receiptUse");
+  if (msglc.includes("set aside")) mods.push("paperclipUse");
+
+  if (msglc.includes("includes streak bonus")) mods.push("streak");
+  if (msglc.includes("power streak bonus")) mods.push("powerStreak");
+  if (msglc.includes("super streak bonus")) mods.push("superStreak");
+  if (msglc.includes("mega streak bonus")) mods.push("megaStreak");
+
+  if (special && special.type == "raffleTicketUse") mods.push("raffleTicketUse");
+  if (special && special.type == "passportDefect") mods.push("passportDefect");
+  if (special && special.type == "luckyCharmUse") mods.push("luckyCharmUse");
+
+  return mods;
+};
 
 const write = (stream, data, i = 0) => {
   while (i < data.length && !stream.writableNeedDrain) {
@@ -15,7 +76,7 @@ const write = (stream, data, i = 0) => {
 
 const options = {
   hostname: 'artofproblemsolving.com',
-  path: `/m/reaper/js/reaperjs.php?id=${process.env.GAME_ID || 106}`,
+  path: `/m/reaper/js/reaperjs.php?id=${process.env.GAME_ID || 104}`,
   headers: {
     cookie: [
       `platsessionid=${process.env.SESSION_ID}`
@@ -57,6 +118,7 @@ const retrieveToken = async () => {
 };
 
 const onConnect = socket => {
+  console.log("connected!");
   retrieveToken().then(value => {
     socket.emit("userConfig", {token: value});
   }, reason => {
@@ -65,29 +127,52 @@ const onConnect = socket => {
   });
 };
 
-const connect = () => {
+const connect = (stream, latestTime) => {
   console.log(`attempting connect at ${Date()}`)
   const socket = io.connect("https://reaper.artofproblemsolving.com:443", {reconnect: false, reconnection: false});
-  const stream = fs.createWriteStream("./log.txt", {
-    flags: "a",
-  });
+
   socket.on("connect", () => onConnect(socket));
+  socket.on("recent", reaps => {
+    console.log(`reaps: ${reaps}`);
+    for (let i = reaps.length - 1; i >= 0; i--) {
+      if (reaps[i][1] < latestTime) continue;
+      latestTime = reaps[i][1];
+      write(stream, [[reaps[i][0], reaps[i][1], reaps[i][2], detectMods(reaps[i][4], reaps[i][5])]]);
+    }
+  });
   socket.on("time", (delta, nextReap, mode) => {
-    console.log(["time", delta, nextReap, mode]);
-    write(stream, [["time", delta, nextReap, mode]]);
+    console.log(`time: ${[delta, nextReap, mode]}`);
   });
   socket.on("connect_error", error => {
     console.log(`socket connection error: ${error.message}`);
-    setTimeout(connect, 10000);
+    setTimeout(connect, 10000, stream, latestTime);
     socket.disconnect();
-    stream.close();
   });
   socket.on("disconnect", () => {
     console.log("socket disconnected");
-    setTimeout(connect, 10000);
+    setTimeout(connect, 10000, stream, latestTime);
     socket.disconnect();
-    stream.close();
   });
 };
 
-connect();
+console.log("initializing file i/o")
+const writeStream = fs.createWriteStream("./log.txt", {flags: "a"});
+let latestTime = -1;
+
+fs.stat("./log.txt", (err, stats) => {
+  const readStream = fs.createReadStream("./log.txt", {start: Math.max(0, stats.size - 4096)});
+  readStream.setEncoding("utf8");
+  readStream.on("data", chunk => {
+    const lines = chunk.split("\n");
+    if (lines.length < 2) {
+      console.log("log empty");
+      return;
+    }
+    const latestReap = JSON.parse(lines[lines.length - 2]);
+    latestTime = latestReap[1];
+  });
+  readStream.on("end", () => {
+    connect(writeStream, latestTime);
+    readStream.destroy();
+  });
+});
