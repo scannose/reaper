@@ -65,7 +65,7 @@ const detectMods = (msg, special) => {
 };
 
 const compareReaps = (reap1, reap2) => {
-  if (reap1[1] == reap2[1]) return reap1[4].length < reap2[4].length;
+  if (reap1[1] == reap2[1]) return reap1[3].length < reap2[3].length;
   return reap1[1] < reap2[1];
 };
 
@@ -162,7 +162,7 @@ const connect = (stream, latestReap) => {
 
 console.log("initializing file i/o")
 const writeStream = fs.createWriteStream("./log.txt", {flags: "a"});
-let latestReap = [null, -1, null, null, []];
+let latestReap = [null, -1, null, []];
 
 fs.stat("./log.txt", (err, stats) => {
   const readStream = fs.createReadStream("./log.txt", {start: Math.max(0, stats.size - 4096)});
