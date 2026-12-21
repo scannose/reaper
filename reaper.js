@@ -17,8 +17,8 @@ const detectMods = (msg, special) => {
   if (msglc.includes("hex reap")) mods.push("hexReap");
   if (msglc.includes("deluxe reap")) mods.push("deluxeReap");
   if (msglc.includes("half reap")) mods.push("halfReap");
-  if (msglc.match(/\+[0-9]+/g).length) mods.push("bonusReap");
-  if (msglc.match(/\-[0-9]+/g).length) mods.push("penaltyReap");
+  if (msglc.match(/\+[0-9]+/g)) mods.push("bonusReap");
+  if (msglc.match(/\-[0-9]+/g)) mods.push("penaltyReap");
   if (msglc.includes("snipe bounty")) mods.push("snipeBounty");
 
   if (msglc.includes("ghost reap")) mods.push("ghostReap");
@@ -26,24 +26,24 @@ const detectMods = (msg, special) => {
   if (msglc.includes("poltergeist reap")) mods.push("poltergeistReap");
   if (msglc.includes("phantom reap")) mods.push("phantomReap");
 
-  if (msglc.match(/(and( acquired)?|,) a coupon/g).length) mods.push("coupon");
-  if (msglc.match(/(and( acquired)?|,) a free reap/g).length) mods.push("freeReap");
-  if (msglc.match(/(and( acquired)?|,) a credit card/g).length) mods.push("creditCard");
-  if (msglc.match(/(and( acquired)?|,) an? alarm clock/g).length) mods.push("alarmClock");
-  if (msglc.match(/(and( acquired)?|,) a pocket watch/g).length) mods.push("pocketWatch");
-  if (msglc.match(/(and( acquired)?|,) a sturdy pocket watch/g).length) mods.push("sturdyPocketWatch");
-  if (msglc.match(/(and( acquired)?|,) a broken pocket watch/g).length) mods.push("brokenPocketWatch");
-  if (msglc.match(/(and( acquired)?|,) a broken pocket watch/g).length) mods.push("receipt");
-  if (msglc.match(/(and( acquired)?|,) a weak lucky charm/g).length) mods.push("weakLuckyCharm");
-  if (msglc.match(/(and( acquired)?|,) a lucky charm/g).length) mods.push("luckyCharm");
-  if (msglc.match(/(and( acquired)?|,) a strong lucky charm/g).length) mods.push("strongLuckyCharm");
-  if (msglc.match(/(and( acquired)?|,) a wire ?cutter/g).length) mods.push("wirecutter");
-  if (msglc.match(/(and( acquired)?|,) a paperclip/g).length) mods.push("paperclip");
-  if (msglc.match(/(and( acquired)?|,) a raffle ticket/g).length) mods.push("raffleTicket");
-  if (msglc.match(/(and( acquired)?|,) a golden raffle ticket/g).length) mods.push("goldenRaffleTicket");
-  if (msglc.match(/(and( acquired)?|,) a passport/g).length) mods.push("passport");
-  if (msglc.match(/(and( acquired)?|,) a blank invitation/g).length) mods.push("blankInvitation");
-  if (msglc.match(/(and( acquired)?|,) a tripwire/g).length) mods.push("tripwire");
+  if (msglc.match(/(and( acquired)?|,) a coupon/g)) mods.push("coupon");
+  if (msglc.match(/(and( acquired)?|,) a free reap/g)) mods.push("freeReap");
+  if (msglc.match(/(and( acquired)?|,) a credit card/g)) mods.push("creditCard");
+  if (msglc.match(/(and( acquired)?|,) an? alarm clock/g)) mods.push("alarmClock");
+  if (msglc.match(/(and( acquired)?|,) a pocket watch/g)) mods.push("pocketWatch");
+  if (msglc.match(/(and( acquired)?|,) a sturdy pocket watch/g)) mods.push("sturdyPocketWatch");
+  if (msglc.match(/(and( acquired)?|,) a broken pocket watch/g)) mods.push("brokenPocketWatch");
+  if (msglc.match(/(and( acquired)?|,) a broken pocket watch/g)) mods.push("receipt");
+  if (msglc.match(/(and( acquired)?|,) a weak lucky charm/g)) mods.push("weakLuckyCharm");
+  if (msglc.match(/(and( acquired)?|,) a lucky charm/g)) mods.push("luckyCharm");
+  if (msglc.match(/(and( acquired)?|,) a strong lucky charm/g)) mods.push("strongLuckyCharm");
+  if (msglc.match(/(and( acquired)?|,) a wire ?cutter/g)) mods.push("wirecutter");
+  if (msglc.match(/(and( acquired)?|,) a paperclip/g)) mods.push("paperclip");
+  if (msglc.match(/(and( acquired)?|,) a raffle ticket/g)) mods.push("raffleTicket");
+  if (msglc.match(/(and( acquired)?|,) a golden raffle ticket/g)) mods.push("goldenRaffleTicket");
+  if (msglc.match(/(and( acquired)?|,) a passport/g)) mods.push("passport");
+  if (msglc.match(/(and( acquired)?|,) a blank invitation/g)) mods.push("blankInvitation");
+  if (msglc.match(/(and( acquired)?|,) a tripwire/g)) mods.push("tripwire");
 
   if (msglc.includes("also added to the")) mods.push("jackpotAdded");
   if (msglc.includes("won the pot")) mods.push("jackpotWon");
@@ -81,7 +81,7 @@ const write = (stream, data, i = 0) => {
 
 const options = {
   hostname: 'artofproblemsolving.com',
-  path: `/m/reaper/js/reaperjs.php?id=${process.env.GAME_ID || 104}`,
+  path: `/m/reaper/js/reaperjs.php?id=${process.env.GAME_ID || 106}`,
   headers: {
     cookie: [
       `platsessionid=${process.env.SESSION_ID}`
@@ -145,6 +145,15 @@ const connect = (stream, latestReap) => {
       write(stream, [[reaps[i][0], reaps[i][1], reaps[i][2], detectMods(reaps[i][4], reaps[i][5])]]);
     }
   });
+  socket.on("ui-state", state => {
+    const reaps = state.recent;
+    console.log(`reaps: ${reaps}`);
+    for (let i = reaps.length - 1; i >= 0; i--) {
+      if (!compareReaps(latestReap, reaps[i])) continue;
+      latestReap = reaps[i];
+      write(stream, [[reaps[i][0], reaps[i][1], reaps[i][2], detectMods(reaps[i][4], reaps[i][5])]]);
+    }
+  });
   socket.on("time", (delta, nextReap, mode) => {
     console.log(`time: ${[delta, nextReap, mode]}`);
   });
@@ -161,11 +170,11 @@ const connect = (stream, latestReap) => {
 };
 
 console.log("initializing file i/o")
-const writeStream = fs.createWriteStream("./log.txt", {flags: "a"});
+const writeStream = fs.createWriteStream(process.env.LOG_PATH || "./log.txt", {flags: "a"});
 let latestReap = [null, -1, null, []];
 
 fs.stat("./log.txt", (err, stats) => {
-  const readStream = fs.createReadStream("./log.txt", {start: Math.max(0, stats.size - 4096)});
+  const readStream = fs.createReadStream(process.env.LOG_PATH || "./log.txt", {start: Math.max(0, stats.size - 4096)});
   readStream.setEncoding("utf8");
   readStream.on("data", chunk => {
     const lines = chunk.split("\n");
